@@ -1,0 +1,87 @@
+{
+  "test_set_size": 34,
+  "label_map": {
+    "analysis": 0,
+    "hot_take": 1,
+    "hype_reaction": 2
+  },
+  "model": "distilbert-base-uncased",
+  "baseline": {
+    "model": "llama-3.3-70b-versatile (zero-shot)",
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "analysis": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11.0
+      },
+      "hot_take": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 12.0
+      },
+      "hype_reaction": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11.0
+      }
+    }
+  },
+  "finetuned": {
+    "model": "distilbert-base-uncased",
+    "accuracy": 0.8235,
+    "macro_f1": 0.8175,
+    "per_class": {
+      "analysis": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11.0
+      },
+      "hot_take": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 12.0
+      },
+      "hype_reaction": {
+        "precision": 0.6471,
+        "recall": 1.0,
+        "f1": 0.7857,
+        "support": 11.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "analysis",
+        "hot_take",
+        "hype_reaction"
+      ],
+      "matrix": [
+        [
+          11,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          6
+        ],
+        [
+          0,
+          0,
+          11
+        ]
+      ]
+    }
+  },
+  "improvement": {
+    "accuracy": -0.1765,
+    "macro_f1": -0.1825
+  }
+}

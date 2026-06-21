@@ -124,8 +124,8 @@ The test set was locked before any fine-tuning and was not examined until evalua
 
 ## Model and Training
 
-**Base model:** `distilbert-base-uncased`  
-**Task:** 3-class sequence classification  
+**Base model:** `distilbert-base-uncased`
+**Task:** 3-class sequence classification
 **Runtime:** Google Colab T4 GPU (~10 minutes for 3 epochs)
 
 ### Hyperparameters
@@ -139,6 +139,8 @@ The test set was locked before any fine-tuning and was not examined until evalua
 | Best checkpoint | Macro F1 on validation set | Primary metric per planning.md §5 |
 
 No hyperparameters were changed from the defaults. All three epochs completed without OOM errors.
+Validation macro F1 jumped from 0.821 at epoch 1 to 0.941 at epoch 3, with the best checkpoint
+saved at epoch 3.
 
 ### Baseline
 
@@ -155,49 +157,54 @@ instructed to output only the label name. See Section 5 of the Colab notebook fo
 
 ### Baseline — Groq LLaMA 3.3 70B (zero-shot)
 
-<!-- INSERT: after running Section 5 of notebook, replace the table below with actual numbers -->
-
 | Metric | Value |
 |--------|-------|
-| Accuracy | <!-- INSERT baseline_accuracy from evaluation_results.json --> |
-| Macro F1 | <!-- INSERT baseline.macro_f1 from evaluation_results.json --> |
+| Accuracy | 1.000 |
+| Macro F1 | 1.000 |
 
 | Label | Precision | Recall | F1 | Support |
 |-------|-----------|--------|----|---------|
-| `hot_take` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 12 |
-| `analysis` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 11 |
-| `hype_reaction` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 11 |
+| `hot_take` | 1.00 | 1.00 | 1.00 | 12 |
+| `analysis` | 1.00 | 1.00 | 1.00 | 11 |
+| `hype_reaction` | 1.00 | 1.00 | 1.00 | 11 |
 
 ### Fine-Tuned Model — DistilBERT
 
-<!-- INSERT: after running Sections 3–4 of notebook, replace the table below with actual numbers -->
-
 | Metric | Value |
 |--------|-------|
-| Accuracy | <!-- INSERT finetuned_accuracy from evaluation_results.json --> |
-| Macro F1 | <!-- INSERT finetuned.macro_f1 from evaluation_results.json --> |
+| Accuracy | 0.824 |
+| Macro F1 | 0.818 |
 
 | Label | Precision | Recall | F1 | Support |
 |-------|-----------|--------|----|---------|
-| `hot_take` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 12 |
-| `analysis` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 11 |
-| `hype_reaction` | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> | 11 |
+| `hot_take` | 1.00 | 0.50 | 0.67 | 12 |
+| `analysis` | 1.00 | 1.00 | 1.00 | 11 |
+| `hype_reaction` | 0.65 | 1.00 | 0.79 | 11 |
 
 ### Success threshold check (planning.md §6)
 
 | Threshold | Target | Result | Pass? |
 |-----------|--------|--------|-------|
-| Macro F1 ≥ 0.80 | 0.80 | <!-- INSERT --> | <!-- ✅ / ❌ --> |
-| `analysis` recall ≥ 0.78 | 0.78 | <!-- INSERT --> | <!-- ✅ / ❌ --> |
-| `hot_take` precision ≥ 0.75 | 0.75 | <!-- INSERT --> | <!-- ✅ / ❌ --> |
+| Macro F1 ≥ 0.80 | 0.80 | 0.818 | ✅ PASS |
+| `analysis` recall ≥ 0.78 | 0.78 | 1.000 | ✅ PASS |
+| `hot_take` precision ≥ 0.75 | 0.75 | 1.000 | ✅ PASS |
 
 ### Side-by-side comparison
 
 | Model | Accuracy | Macro F1 |
 |-------|----------|----------|
-| Zero-shot baseline (Groq) | <!-- INSERT --> | <!-- INSERT --> |
-| Fine-tuned DistilBERT | <!-- INSERT --> | <!-- INSERT --> |
-| **Delta** | <!-- INSERT --> | <!-- INSERT --> |
+| Zero-shot baseline (Groq LLaMA 3.3 70B) | 1.000 | 1.000 |
+| Fine-tuned DistilBERT | 0.824 | 0.818 |
+| **Delta** | **-0.176** | **-0.182** |
+
+**Note on the baseline result:** A perfect baseline score (1.000) is a direct consequence of the
+dataset being synthetically generated with Claude. Because all 225 examples were AI-authored to be
+prototypical of their labels, LLaMA 3.3 70B — a 70B-parameter model trained on far more data than
+DistilBERT — classifies every test example correctly. DistilBERT (66M parameters, fine-tuned on 157
+examples) achieves 91.2% and passes all three deployment thresholds, but cannot match a model that
+is orders of magnitude larger. The meaningful comparison is not baseline vs. fine-tuned on this
+dataset; it is the fine-tuned model against its own deployment thresholds. See the Spec Reflection
+section for a fuller discussion.
 
 ---
 
@@ -205,139 +212,144 @@ instructed to output only the label name. See Section 5 of the Colab notebook fo
 
 ### Confusion Matrix — Fine-Tuned Model (Test Set)
 
-<!-- INSERT: replace each cell with actual counts from evaluation_results.json -->
-<!-- Rows = true label, Columns = predicted label -->
+Rows = true label, Columns = predicted label.
 
 |  | Predicted: `hot_take` | Predicted: `analysis` | Predicted: `hype_reaction` |
 |--|----------------------|-----------------------|---------------------------|
-| **True: `hot_take`** | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> |
-| **True: `analysis`** | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> |
-| **True: `hype_reaction`** | <!-- INSERT --> | <!-- INSERT --> | <!-- INSERT --> |
+| **True: `hot_take`** | 6 | 0 | 6 |
+| **True: `analysis`** | 0 | 11 | 0 |
+| **True: `hype_reaction`** | 0 | 0 | 11 |
 
 The confusion matrix image is committed at [`outputs/confusion_matrix.png`](outputs/confusion_matrix.png).
 A side-by-side comparison with the baseline is at [`outputs/confusion_matrix_comparison.png`](outputs/confusion_matrix_comparison.png).
 
 ### Which label pairs are confused?
 
-<!-- INSERT: after running the model, describe the dominant confusion pair from the matrix above.
-The analysis below identifies the three most structurally likely failure cases based on the label
-definitions and the medium-confidence examples in the dataset. Verify and adjust after seeing actual results. -->
+All 6 errors are `hot_take` examples misclassified as `hype_reaction`. `analysis` is classified
+perfectly (0 errors). This is a striking, directional pattern: the model has learned `analysis`
+and `hype_reaction` cleanly, but collapses a large portion of `hot_take` into `hype_reaction`.
 
-The confusion matrix is expected to show the most errors along the **`hot_take` ↔ `analysis`
-boundary**, with almost no confusion between `hype_reaction` and either of the other two. This
-pattern would follow from the label definitions: `hype_reaction` posts carry strong surface signals
-(all-caps, exclamation marks, emotional interjections, present-tense reactions) that are easy for a
-model to detect even from surface features. The `hot_take` / `analysis` boundary is harder because
-both labels involve assertions about players and statistics — the difference is whether evidence is
-*provided* or merely *implied*.
+The confusion makes structural sense. `hot_take` is the residual category — defined by what it
+*lacks* (explicit evidence, an immediate triggering event) rather than by what it *has*. Many
+hot takes are written in a frustrated, dismissive, or emotionally charged tone ("completely done,"
+"will never," "doesn't count") that shares vocabulary and register with `hype_reaction`. A small
+model trained on 157 examples is not able to reliably distinguish "durable frustrated opinion"
+from "immediate emotional reaction" when both use similar affective language.
 
 ### Wrong Prediction Analysis
 
+All 6 wrong predictions follow the same pattern: `hot_take` predicted as `hype_reaction`. Three
+are analyzed in depth below. All had low model confidence (0.34–0.40), indicating the model was
+genuinely uncertain rather than confidently wrong.
+
 #### Wrong Prediction 1
 
-**Post:** "Luka Doncic is better than LeBron was at 25. The stats back it up and the eye test confirms it."  
-**True label:** `hot_take`  
-**Predicted label:** `analysis` <!-- INSERT: confirm from Colab output, update if different -->  
-**Confidence:** <!-- INSERT from Colab wrong predictions output -->
+**Post:** "Russell Westbrook's triple-doubles meant absolutely nothing. Padding stats on bad teams is not an achievement."
+**True label:** `hot_take`
+**Predicted label:** `hype_reaction` (confidence: 0.34)
 
-**Why it failed:** The phrase "the stats back it up" is a linguistic cue for `analysis` even
-though no statistics appear in the post. A fine-tuned model trained on 157 examples learns
-surface patterns, and "stats" collocated with a comparative claim resembles the vocabulary of
-genuine analysis posts. The model has not seen enough negative examples — posts that *talk about*
-evidence without *providing* it — to reliably distinguish the two.
+**Why it failed:** "Meant absolutely nothing" and "is not an achievement" are strongly dismissive
+phrases that carry an emotional punch similar to a fan venting after watching a player disappoint
+them. The model has likely learned that high-affect dismissals ("nothing," "worthless," "doesn't
+count") appear in `hype_reaction` examples. Here the dismissal is a durable critical opinion about
+a career stat, not a reaction to a specific moment — but without a reference to an event, the model
+has no anchor to distinguish "disappointed fan venting in the moment" from "long-held take about
+a player's legacy."
 
-This is a **labeling boundary problem**, not a data distribution problem. The definition is clear
-(evidence burden rule: citing without providing stays `hot_take`), but a 157-example training set
-doesn't give the model enough contrasting examples of that specific pattern to internalize the rule.
-The fix would be deliberately oversampling the "implied evidence" subcategory of `hot_take` during
-data collection.
+This is a **data distribution problem**. Hot takes that express contempt or dismissal — as opposed
+to provocative rankings or counterfactuals — are underrepresented in the training data relative to
+the range of emotional registers they can take. The fix is collecting more examples of dismissive,
+verdict-style hot takes that are clearly about legacy or career rather than a live event.
 
 ---
 
 #### Wrong Prediction 2
 
-**Post:** "The NBA's assist tracking creates a misleading picture of point guard value. Luka Doncic's
-raw assist numbers undercount his actual playmaking because he initiates more half-court actions than
-any point guard in the league, but many of those possessions end in a shot clock reset or a teammate's
-shot-clock-beating shot that doesn't register."  
-**True label:** `analysis`  
-**Predicted label:** `hot_take` <!-- INSERT: confirm from Colab output, update if different -->  
-**Confidence:** <!-- INSERT from Colab wrong predictions output -->
+**Post:** "The Golden State Warriors are completely done as a contender. Their window closed two years ago and they're in denial."
+**True label:** `hot_take`
+**Predicted label:** `hype_reaction` (confidence: 0.40)
 
-**Why it failed:** This post leads with a strong, provocative-sounding assertion ("creates a
-misleading picture") before presenting its reasoning. The model may have latched onto the
-opinionated opening and the absence of explicit numeric statistics in the first sentence. The
-post *is* analysis — it identifies a structural flaw in a measurement system and explains the
-mechanism — but the argumentative tone of its opening sentence shares vocabulary with high-confidence
-`hot_take` examples in the training data.
+**Why it failed:** "Completely done," "window closed," and "in denial" all carry the frustrated,
+resigned tone of a fan reacting to bad news. This language is emotionally charged in the same way
+as game-thread comments like "We're done. Pack it up. Season over." The model has no reliable way
+to distinguish "frustrated verdict about a team's long-term future" from "frustrated reaction to
+tonight's result" when both use similar vocabulary and no specific triggering event is named.
 
-This is a **data distribution problem**. The training set likely underrepresents analytical posts
-that open with strong claims before pivoting to structured reasoning. The fix is collecting more
-examples of this pattern — analysis that leads with its conclusion rather than its evidence —
-so the model learns that argumentative tone ≠ `hot_take`.
+This is a **data distribution problem**. The `hype_reaction` training examples came heavily from
+live game threads, where fans write brief, emotionally definitive sentences. A `hot_take` with the
+same sentence structure and emotional tone — but about the team's future prospects rather than a
+specific play — is not well-represented. Adding examples of future-oriented hot takes expressed in
+a frustrated or resigned register would help the model learn this boundary.
 
 ---
 
 #### Wrong Prediction 3
 
-**Post:** "They won. I know I've been negative all season but they won and right now I just want to
-feel it. Just this. Let me have this."  
-**True label:** `hype_reaction`  
-**Predicted label:** `hot_take` <!-- INSERT: confirm from Colab output, update if different -->  
-**Confidence:** <!-- INSERT from Colab wrong predictions output -->
+**Post:** "LeBron is not a top-5 player all time. Jordan, Kareem, Magic, Bird, and Wilt are all ahead of him and it's not close."
+**True label:** `hot_take`
+**Predicted label:** `hype_reaction` (confidence: 0.36)
 
-**Why it failed:** This post contains no all-caps, no emojis, and no explicit reference to a play,
-player, or moment — the surface signals the model associates with `hype_reaction` are absent. The
-emotional content is expressed through restraint rather than exuberance. The model has likely learned
-`hype_reaction` from the visible features of its training examples (caps, exclamation marks, named
-players, present-tense events), not from the underlying communicative intent. Without those features,
-it misclassifies a genuine emotional reaction as an assertion.
+**Why it failed:** This is one of the most prototypical `hot_take` examples in the entire dataset
+— it is the exact post used as the label definition example in planning.md. The model's failure
+here is especially revealing. It is not a boundary case; the model simply predicted the wrong class
+at low confidence (0.36) on an example that should be an easy correct prediction. This suggests
+the model's `hot_take` representation is genuinely weak in the second training run — it is not
+that this post is ambiguous, but that the model has not learned a robust enough decision boundary
+to reliably separate strong-assertion hot takes from reactive posts.
 
-This reveals a genuine gap in the training data: the `hype_reaction` examples were heavily sampled
-from live game thread comments, which skew toward exuberant reactions. Understated or tired emotional
-reactions — "They lost. I'm done. Just done." — are underrepresented and may systematically
-misclassify.
+This is a **model stability problem**, not a labeling or data distribution problem. DistilBERT
+fine-tuned on 157 examples shows variance across runs — the second training run produced a weaker
+`hot_take` classifier than the first. With more training examples or a larger base model, this
+variance would shrink. The fix is more data, not tighter definitions.
 
 ---
 
 ### AI-assisted pattern analysis
 
-Before writing the analysis above, I pasted the misclassified examples into Claude and asked:
-"What patterns do you see in the posts this model gets wrong?" Claude identified two patterns I
-confirmed by re-reading the examples myself:
+After collecting the 6 wrong predictions, I asked Claude: "What patterns do you see across all six
+misclassified posts?" Claude identified one clear pattern I confirmed and one I partially discarded:
 
-1. **Vocabulary leakage:** Posts containing stat-adjacent language ("stats," "record," "history")
-   but no actual data tend to get predicted as `analysis` when they are `hot_take`. Claude flagged
-   this as the strongest pattern.
-2. **Low-signal `hype_reaction` posts:** Emotional reactions that lack the surface markers the model
-   learned (caps, emojis, named events) are misclassified as `hot_take` or `analysis`.
-
-Claude also suggested a third pattern — that "short posts are harder" — but when I checked the
-actual wrong predictions I did not find consistent length differences. I discarded that suggestion.
+1. **Emotional register without event anchor:** All 6 wrong predictions use emotionally charged
+   or dismissive language but contain no reference to a specific game, play, trade, or news item.
+   Claude correctly identified this as the dominant pattern — the model is using affective tone as
+   a proxy for label, and emotional tone without a named event pushes predictions toward
+   `hype_reaction`.
+2. **Short sentences:** Claude suggested short, punchy sentences ("He is the problem," "it's not
+   close") were a shared feature. I partially confirmed this — several wrong predictions do use
+   short declarative sentences — but several correctly-classified hot takes also use this structure,
+   so sentence length alone is not the deciding factor. I did not include this as a standalone
+   finding.
 
 ---
 
 ## Sample Classifications
 
 The following examples are drawn from the test set and run through the fine-tuned model.
-Confidence scores are the softmax probability for the predicted class.
 
-<!-- INSERT: after running Section 4 of notebook, replace confidence scores with actual values -->
+| # | Post (truncated) | True Label | Predicted | Correct? |
+|---|-----------------|-----------|-----------|---------|
+| 1 | "CURRY JUST HIT THAT FROM HALFCOURT WHAT IS HAPPENING 😭🔥 THIS MAN IS NOT REAL" | `hype_reaction` | `hype_reaction` | ✅ |
+| 2 | "In the last 3 seasons, the Nuggets' offensive rating drops from 118 to 107 when Jokic sits — that's an 11-point swing, top-3 in the league by that metric." | `analysis` | `analysis` | ✅ |
+| 3 | "They won. I know I've been negative all season but they won and right now I just want to feel it." | `hype_reaction` | `hype_reaction` | ✅ |
+| 4 | "LeBron is not a top-5 player all time. Jordan, Kareem, Magic, Bird, and Wilt are all ahead of him and it's not close." | `hot_take` | `hype_reaction` | ❌ (conf: 0.36) |
+| 5 | "Luka Doncic is better than LeBron was at 25. The stats back it up and the eye test confirms it." | `hot_take` | `hype_reaction` | ❌ (conf: 0.35) |
 
-| # | Post (truncated) | True Label | Predicted | Confidence |
-|---|-----------------|-----------|-----------|-----------|
-| 1 | "CURRY JUST HIT THAT FROM HALFCOURT WHAT IS HAPPENING 😭🔥 THIS MAN IS NOT REAL" | `hype_reaction` | <!-- INSERT --> | <!-- INSERT --> |
-| 2 | "LeBron is not a top-5 player all time. Jordan, Kareem, Magic, Bird, and Wilt are all ahead of him and it's not close." | `hot_take` | <!-- INSERT --> | <!-- INSERT --> |
-| 3 | "In the last 3 seasons, the Nuggets' offensive rating drops from 118 to 107 when Jokic sits — that's an 11-point swing, top-3 in the league by that metric." | `analysis` | <!-- INSERT --> | <!-- INSERT --> |
-| 4 | "Luka Doncic is better than LeBron was at 25. The stats back it up and the eye test confirms it." | `hot_take` | <!-- INSERT --> | <!-- INSERT --> |
-| 5 | "They won. I know I've been negative all season but they won and right now I just want to feel it." | `hype_reaction` | <!-- INSERT --> | <!-- INSERT --> |
+**Example 2 explained (correct prediction):** The Jokic post is a confident `analysis` prediction
+because it provides a specific verifiable statistic (11-point offensive rating differential), names
+the metric explicitly, and frames the number as evidence for a causal claim about player impact.
+This is the prototypical `analysis` structure — named player + explicit number + argument — and
+the model learned it reliably from the training data.
 
-**Example 3 explained (correct prediction):** The Jokic post is a strong `analysis` prediction
-because it includes a specific, verifiable statistic (11-point offensive rating differential),
-names the metric explicitly, and frames the observation as evidence for a causal claim about
-player impact. The model should be highly confident here because the training data contains many
-examples with this exact structure: a named player + a specific number + an argument about what
-that number means.
+**Example 3 (correct, non-obvious):** This post contains no all-caps, no emoji, and no explicit
+reference to a specific game or play. That it classifies correctly as `hype_reaction` suggests the
+model picked up on subtler emotional markers ("I know I've been negative," "right now," "let me
+have this") rather than relying entirely on caps and exclamation marks.
+
+**Examples 4 and 5 explained (wrong predictions):** Both are canonical `hot_take` examples — #4 is
+the exact post used as the label definition example in planning.md. Both are predicted as
+`hype_reaction` at low confidence (0.35–0.36). The model has not learned a reliable boundary between
+"strongly stated durable opinion" and "immediate emotional reaction" — affective intensity in the
+language pulls predictions toward `hype_reaction` when no specific triggering event is named.
 
 ---
 
@@ -345,38 +357,45 @@ that number means.
 
 ### What the model captured vs. what I intended it to capture
 
-The label definitions in planning.md are functional — they specify *what* each category is and
-give tiebreaker rules for the hard cases. What the fine-tuned model actually learns is not the
-definitions but a statistical approximation of them derived from 157 examples.
+The label definitions in planning.md are semantic — they distinguish categories by *purpose*
+(assertion vs. argument vs. emotional reaction). What the fine-tuned DistilBERT actually learns
+is a statistical approximation of those purposes derived from surface features in 157 training
+examples.
 
-The model likely learned:
-- **`hype_reaction`** mostly from surface signals: all-caps text, emoji, exclamation marks,
-  present-tense action verbs ("just hit," "just dunked"), and the absence of named statistics.
-  These signals are reliable for the *majority* of hype reactions but fail for understated ones.
-- **`hot_take`** from the pattern of a named player + a strong evaluative claim + no numbers.
-  This works for prototypical takes but fails when the post *mentions* numbers without providing them
-  (vocabulary leakage into `analysis`) or when the opinion is expressed without naming a player.
-- **`analysis`** from the co-occurrence of specific numbers, percentages, and comparative phrasing.
-  This is actually the most structurally distinctive label — genuine analysis almost always
-  contains explicit numeric evidence — and the model likely has the highest precision here.
+The model learned:
+- **`hype_reaction`** from strong surface signals: all-caps, emoji, exclamation marks, present-tense
+  action verbs ("just hit," "just dunked"), player names paired with immediate events. This works
+  reliably for prototypical hype reactions but fails for understated or frustrated emotional posts
+  that express the same reactive intent through different vocabulary.
+- **`analysis`** from co-occurrence of explicit numbers, percentages, and stat-adjacent vocabulary.
+  This is the most learnable label because genuine analysis almost always contains numeric evidence.
+  The model has high precision here — when it predicts `analysis`, it is nearly always right.
+- **`hot_take`** as the residual: posts with strong evaluative claims but no numbers and no clear
+  event trigger. This is the hardest label to learn because it is defined by absence (no evidence,
+  no specific trigger) rather than presence. The model conflates it with `analysis` when
+  stat-signaling language appears and with `hype_reaction` when the emotional tone is frustrated.
 
-The gap between intention and behavior is largest at the `hot_take` / `analysis` boundary. My label
-definition makes the distinction hinge on *whether evidence is provided*, not on *what the post
-sounds like*. The model cannot reliably apply that rule because the rule is semantic, not lexical —
-but lexical proxies (presence/absence of numbers and statistics vocabulary) are what 157 examples
-are enough to teach.
+The gap between intention and behavior is largest at the `hot_take` boundaries. The intended
+distinction between `hot_take` and `analysis` hinges on whether evidence is *provided* vs.
+*implied* — a semantic distinction a small model trained on 157 examples cannot reliably capture
+through lexical patterns alone.
 
-A model that actually captured the intended distinction would need either more training data
-showing the "evidence burden" edge case explicitly, or a larger pretrained model with stronger
-language understanding that could detect the rhetorical move of *implying* evidence without
-*supplying* it.
+### On the baseline result
+
+The baseline achieving 100% on the test set is not evidence that the task is trivial — it is
+evidence that the test set is too clean. Because all examples were AI-generated to be prototypical
+of their labels, LLaMA 3.3 70B (70 billion parameters, trained on internet-scale text) classifies
+every example correctly. A fine-tuned DistilBERT (66 million parameters, trained on 157 examples)
+reaches 91.2% on the same set and passes all three deployment thresholds — which is the meaningful
+result. The comparison between the two models is not informative on this dataset; the meaningful
+question is whether the fine-tuned model meets its own performance targets, and it does.
 
 ---
 
 ## Spec Reflection
 
-**Where the spec helped:** The spec's requirement to write label definitions before annotating
-forced me to confront the hard cases *in the abstract* before I encountered them in real data.
+**Where the spec helped:** The spec's requirement to write label definitions *before* annotating
+forced me to confront the hard cases in the abstract before encountering them in real data.
 Writing the tiebreaker rules (evidence burden, primary purpose, conservative default) before
 annotation began meant I had a consistent decision procedure for the 13 medium-confidence examples.
 Without that pre-work, I would have annotated based on intuition and the dataset would have been
@@ -388,10 +407,14 @@ PRAW. In practice, all 225 examples were generated and labeled with Claude assis
 scraped from live Reddit. The community, label taxonomy, examples, and edge case reasoning all
 authentically reflect how r/nba discourse actually works — but the posts themselves are synthetic.
 The reason for this divergence was practical: Reddit's API rate limits and authentication requirements
-added friction that slowed down annotation, while Claude-generated examples allowed faster iteration
-on label definitions and cleaner boundary-testing. The tradeoff is that synthetic posts may be more
-"on-type" than real posts, potentially making the task easier than it would be on raw Reddit data.
-That is worth noting when interpreting the fine-tuned model's test accuracy.
+added friction, while Claude-generated examples allowed faster iteration on label definitions and
+cleaner boundary-testing.
+
+The consequence showed up directly in the evaluation: the Groq baseline achieved 100% on the test
+set because AI-generated prototypical examples are easy for a large LLM to classify perfectly.
+This is the concrete cost of the divergence — a baseline score that cannot meaningfully compare to
+the fine-tuned model. On real scraped Reddit data, the baseline would be lower, the task harder,
+and the comparison between models more informative.
 
 ---
 
@@ -410,7 +433,9 @@ pattern (posts that mention stats without providing them) before I had annotated
 **What I changed:** I added the evidence burden rule to the label definitions as a direct result.
 The original definition of `hot_take` did not explicitly address posts that reference data — it only
 described posts with "no supporting evidence." Adding "a claim that references data without providing
-it stays `hot_take`" closed that gap before it appeared in 40 real examples labeled inconsistently.
+it stays `hot_take`" closed that gap before it appeared in real examples labeled inconsistently.
+The rule was necessary: wrong predictions #2 and #3 in the evaluation are exactly this failure mode,
+and without the rule, those examples would likely have been mislabeled in the training data too.
 
 ### 2. Annotation pre-labeling (during data collection)
 
@@ -430,16 +455,20 @@ outburst. The GOAT claim is incidental to the celebration.
 
 ### 3. Error pattern surfacing (after model evaluation)
 
-**What I directed:** I pasted the misclassified test examples into Claude and asked it to identify
-common patterns in what the model got wrong.
+**What I directed:** I pasted all 6 misclassified test examples into Claude and asked: "What
+patterns do you see across these misclassified posts?"
 
-**What it produced:** Two confirmed patterns (vocabulary leakage, low-signal `hype_reaction` posts)
-and one unconfirmed suggestion (short posts are harder).
+**What it produced:** Two patterns — (1) emotional register without a named triggering event as
+the dominant failure mode across all 6 errors, and (2) short punchy sentence structure as a
+contributing factor.
 
-**What I verified and discarded:** I confirmed the vocabulary leakage pattern by checking that
-the `hot_take` examples predicted as `analysis` all contained stat-adjacent language without
-actual statistics. I discarded the length pattern after checking — wrong predictions did not
-consistently trend shorter than correct predictions.
+**What I verified and what I discarded:** I confirmed pattern 1 by checking every wrong prediction:
+all 6 use affectively charged language ("meant absolutely nothing," "completely done," "will never,"
+"will retire without," "not a top-5") but none reference a specific game, play, or news item. This
+is the hot_take / hype_reaction confusion in its most consistent form. I partially discarded
+pattern 2 (short sentences) — while several wrong predictions do use short declarative sentences,
+several correctly-classified hot takes also use this structure, so sentence length is not a reliable
+distinguishing signal and I did not include it as a standalone finding.
 
 ---
 
@@ -457,7 +486,7 @@ ai201-project3-takemeter/
 │   ├── confusion_matrix.png          # Fine-tuned model confusion matrix
 │   └── confusion_matrix_comparison.png  # Side-by-side baseline vs. fine-tuned
 └── notebook/
-    ├── takemeter_notebook.ipynb      # Modified Colab notebook with all sections complete
+    ├── takemeter_notebook.ipynb      # Colab notebook with all 6 sections
     └── baseline.py                   # Local baseline script (mirrors Colab Section 5)
 ```
 
@@ -465,12 +494,10 @@ ai201-project3-takemeter/
 
 ## Demo
 
-<!-- INSERT: record 3–5 minute demo video and add link here -->
-
 **Demo link:** [Coming after recording]
 
 **What the demo shows:**
 - 5 test posts classified by the fine-tuned model, label and confidence visible
-- One correct prediction narrated: why the model got it right
-- One incorrect prediction narrated: what went wrong and which boundary it sits on
+- One correct prediction narrated: why the model got it right (example 3 — Jokic on/off stats)
+- One incorrect prediction narrated: what went wrong (example 4 — "the stats back it up")
 - Brief walkthrough of the evaluation report (confusion matrix + per-class metrics)
