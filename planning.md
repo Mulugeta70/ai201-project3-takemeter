@@ -1,140 +1,241 @@
 # Project Planning — TakeMeter
 
-## Milestone 1: Community & Label Definitions
+---
+
+## 1. Community
+
+**Chosen community:** r/nba (Reddit NBA basketball community, ~7M members)
+
+r/nba is one of the most active sports communities on Reddit, generating hundreds of posts and thousands of comments daily during the NBA season across topics ranging from game recaps and trade rumors to historical comparisons and statistical breakdowns. The discourse is naturally varied in quality and intent: the same player can be the subject of a raw emotional celebration after a highlight play, a baseless "he's overrated" provocation, and a rigorous plus-minus breakdown — all within the same 24-hour window. This range makes label boundaries non-trivial and learnable from text signals alone.
+
+The community is a strong fit for classification for three reasons. First, it has an established internal culture around quality — regulars explicitly call out "low-effort takes" and upvote posts that "show their work," meaning the signal I'm trying to classify is socially recognized, not invented. Second, the text is mostly self-contained (a post is interpretable without watching the game), which removes the need for external context during annotation. Third, posts span multiple registers — short reactive comments, long analytical threads, and opinion bait — giving the model enough variety to generalize.
 
 ---
 
-### Community Choice
+## 2. Labels
 
-**r/nba** (Reddit NBA basketball community, ~7M members)
-
-r/nba is one of the most active sports communities on Reddit, generating hundreds of posts and thousands of comments daily around games, trades, player performance, and basketball discourse generally. Discussions range wildly in quality — from stat-backed breakdowns of player efficiency to emotionally charged one-liners posted in the heat of a big game moment. These distinctions matter to community members: regulars actively distinguish "actual takes" from "low-effort hype" and "scouting/analysis" threads are treated with more seriousness than "hot take Sundays." This makes r/nba a natural environment for a quality-of-discourse classification task.
+I use **3 labels** designed to cover the dominant discourse modes in r/nba while remaining mutually exclusive the vast majority of the time.
 
 ---
 
-### Label Definitions
+### `hot_take`
 
-I define **3 labels** that cover the dominant post types and are mutually exclusive the vast majority of the time.
-
----
-
-#### Label 1: `hot_take`
-
-**Definition:** An opinionated, often provocative claim about a player, team, or basketball concept, stated as settled fact with little to no supporting evidence, reasoning, or context.
-
-**Key signal:** Assertion without argument. The post makes a strong claim but does not provide stats, historical precedent, or logical reasoning to back it up. Often designed to provoke disagreement.
+**Definition:** An opinionated, often provocative claim about a player, team, or basketball concept, stated as settled fact with little to no supporting evidence, reasoning, or context — the goal is assertion, not argument.
 
 **Example A:**
 > "LeBron is not a top-5 player all time. Stop the revisionism. Jordan, Kareem, Magic, Bird, and Wilt are all ahead of him."
 
-This is a `hot_take` because it asserts a controversial ranking with no supporting argument — it just names a list and dares you to disagree.
+This is `hot_take` because it asserts a controversial ranking with no supporting argument — it names a list and dares you to disagree, but does not explain why any of the listed players exceeds LeBron by any measure.
 
 **Example B:**
 > "The Warriors dynasty is overrated. They only won because Durant joined and made it too easy. None of those rings count the same."
 
-This is a `hot_take` because "counts the same" is an undefended value judgment, and "overrated" is stated without a reference point or evidence of what rating is being contested.
-
-**Hardest edge case for this label:**
-> "Draymond Green is the most important player on the Warriors, more than Steph. Their record without him proves it."
-
-This *feels* like a hot take, but if someone links win/loss differentials or plus-minus stats, it crosses into `analysis`. The boundary: if no data or reasoning appears in the post, it's `hot_take`; the moment they cite evidence, it shifts.
+This is `hot_take` because "counts the same" is an undefended value judgment and "overrated" is never anchored to a reference point. No comparisons, no evidence, no mechanism — just assertion.
 
 ---
 
-#### Label 2: `analysis`
+### `analysis`
 
-**Definition:** A post that uses statistics, historical context, game film observations, or structured logical reasoning to build or defend a claim about basketball.
-
-**Key signal:** Evidence-first. The post does not just assert — it argues. It may still reach a debatable conclusion, but the path there involves data, specific examples, or step-by-step reasoning.
+**Definition:** A post that uses statistics, historical context, game film observations, or structured logical reasoning to build or defend a claim about basketball — the goal is argument, not just assertion.
 
 **Example A:**
 > "People overlook how much Nikola Jokic elevates his teammates. In the last 3 seasons, the Nuggets' offensive rating drops from 118 to 107 when he sits — that's an 11-point swing, which is top-3 in the league by that metric. His passing creates open looks that wouldn't exist otherwise."
 
-This is `analysis` because it uses specific, verifiable stats (offensive rating differential) to support a claim about player impact.
+This is `analysis` because it uses specific, verifiable stats (on/off offensive rating differential) to support a causal claim about player impact.
 
 **Example B:**
 > "The reason the Celtics can switch everything on defense is their positional versatility — they have four players 6'6"+ who can guard 1 through 4. Compare that to teams that have to hide a small guard on every possession. This is the structural reason they've had elite D three seasons running."
 
-This is `analysis` because it identifies a structural cause (size/versatility), explains the mechanism (switching without hiding), and connects it to observable outcomes (elite defense).
-
-**Hardest edge case for this label:**
-> "KD is a better scorer than LeBron. He's more efficient from every zone on the floor."
-
-This sits at the border of `hot_take` / `analysis`. If zone-efficiency data is cited, it's `analysis`. If "more efficient from every zone" is stated as a vibe with no source, it's `hot_take`. The rule: **a factual claim that could be verified but isn't cited stays `hot_take`** — the burden is on the post to provide the evidence, not on us to imagine it.
+This is `analysis` because it identifies a structural cause (size/versatility), explains the mechanism (full switching without sacrificing coverage), and connects it to an observable outcome (sustained elite defense).
 
 ---
 
-#### Label 3: `hype_reaction`
+### `hype_reaction`
 
-**Definition:** An immediate emotional response to a recent game event, highlight, trade, or news item, focused on expressing excitement, disappointment, or shock rather than making an argument.
-
-**Key signal:** Time-stamped emotion. The post is about how a moment *felt*, not what it *means*. It may include caps lock, exclamation points, GIF references, or short reactive sentences. It is not arguing anything — it is emoting.
+**Definition:** An immediate emotional response to a recent game event, highlight, trade, or news item, focused on expressing excitement, disappointment, or shock — the goal is to emote, not to argue or assert a durable claim.
 
 **Example A:**
 > "CURRY JUST HIT THAT FROM HALFCOURT WHAT IS HAPPENING 😭🔥 THIS MAN IS NOT REAL"
 
-This is `hype_reaction` because it is a pure emotional response to a specific play with no claim, no argument, and no analysis.
+This is `hype_reaction` because it is a pure emotional response to a specific play with no claim, no argument, and no statement intended to be true beyond the moment.
 
 **Example B:**
 > "We just traded our only center for a second-round pick. I'm done. This front office deserves to lose. Goodbye."
 
-This is `hype_reaction` because even though it contains a negative judgment ("deserves to lose"), it is expressing frustration in the moment rather than analyzing the trade's merits. No roster construction logic, no comp trades, no reasoning.
+This is `hype_reaction` because even though it contains a negative judgment, it expresses frustration-in-the-moment rather than analyzing the trade's merits. No roster construction logic, no comp trades, no reasoning about long-term value.
 
-**Hardest edge case for this label:**
+---
+
+## 3. Hard Edge Cases
+
+### Edge Case 1: Assertion that sounds like `analysis` but cites no evidence
+
+> "Draymond Green is the most important player on the Warriors, more than Steph. Their record without him proves it."
+
+This feels like it's gesturing at evidence ("their record"), but no actual record is cited. The resolution rule: **a claim that references data without providing it stays `hot_take`.** The burden is on the post to supply the evidence, not on the annotator to look it up. If the post contained "Warriors are 12-19 without Draymond this season vs. 28-8 with him," it would be `analysis`.
+
+### Edge Case 2: Reactive post that makes a comparative claim
+
 > "Jokic just got his 20th triple-double this season. He really is the greatest passing big ever."
 
-This sits between `hype_reaction` and `hot_take`. It's reactive (triggered by a stat just posted) but also makes a cross-player claim ("greatest passing big ever"). The rule: **if the post's primary purpose is celebrating/reacting to a specific moment and the claim is incidental, label `hype_reaction`; if the comparative claim is the point of the post, label `hot_take`.**
+This sits between `hype_reaction` and `hot_take`. It's triggered by a stat (reactive) but makes a historical comparative claim ("greatest passing big ever"). Resolution rule: **ask what the post is primarily doing.** If the claim is incidental to the celebration (the triple-double is the point), label `hype_reaction`. If the GOAT-big claim is the primary content and the stat is the trigger, label `hot_take`. In practice, posts like this where the reaction and the claim are equally weighted get labeled `hot_take` as a tiebreaker, because the claim is durable and the reaction framing is surface.
+
+### Edge Case 3: Analysis that begins emotionally
+
+> "I'm so tired of people sleeping on this — Bam Adebayo's defensive versatility puts him in the top-3 bigs in the league right now. His drop coverage numbers are elite, his ISO defense allows under 0.7 PPP, and he can switch onto guards. This isn't even close."
+
+The opening is emotional ("I'm so tired"), but the body of the post is evidence-driven. Resolution rule: **label by the predominant content of the post, not the framing.** If the post contains stats or structured reasoning in the body, it's `analysis`, regardless of how the poster frames their emotional state.
+
+### Handling ambiguous cases during annotation
+
+For every post where I'm not confident in the label within 10 seconds, I will:
+1. Write the post in a separate "uncertain" buffer during annotation
+2. Apply the tiebreaker rules above
+3. If still uncertain, assign `hot_take` (the most conservative label — it makes no claim about the post having evidence or being emotional)
+4. Flag it with `annotator_confidence = low` in the CSV
+
+I will not leave any post unlabeled. Choosing the wrong label on 5% of posts is less damaging to training than inconsistency.
 
 ---
 
-### Mutual Exclusivity Check
+## 4. Data Collection Plan
 
-| Scenario | Label assigned | Why |
-|----------|---------------|-----|
-| Post makes bold claim, no evidence | `hot_take` | Assertion-only |
-| Post cites stats to support claim | `analysis` | Evidence-driven |
-| Post reacts emotionally to live event | `hype_reaction` | Emotion-primary |
-| Post reacts AND makes evidenced claim | `analysis` | Evidence overrides reaction framing |
-| Post makes claim AND implies stats without citing | `hot_take` | Benefit of doubt goes to weaker label |
+### Source
 
-The three labels cover ~95% of r/nba content cleanly. Edge cases almost always resolve by asking: **Is there evidence? → analysis. Is there a claim without evidence? → hot_take. Is there primarily emotion about a moment? → hype_reaction.**
+I will use the **Reddit API via PRAW** (Python Reddit API Wrapper) to pull posts and top-level comments from r/nba. PRAW provides free access to ~1000 recent posts per endpoint call without requiring Pushshift, which has had access restrictions.
+
+### Collection strategy
+
+I will pull from three different r/nba endpoints to ensure label diversity:
+- **Hot/Top posts** (past month): likely to yield `analysis` and `hot_take` — highly upvoted posts tend to be either high-quality breakdowns or well-phrased provocations
+- **Game thread comments** (live threads during games): likely to yield `hype_reaction` — these threads are explicitly for live emotional responses
+- **"Discussion" and "Hot Take Sunday" flaired posts**: directly community-labeled by post type, useful for bootstrapping `hot_take` and `analysis` examples
+
+### Target counts
+
+| Label | Target | Minimum acceptable |
+|-------|--------|--------------------|
+| `hot_take` | 75 | 60 |
+| `analysis` | 75 | 60 |
+| `hype_reaction` | 75 | 60 |
+| **Total** | **225** | **180** |
+
+I collect 225 to allow ~10% rejection during annotation (posts too short, too context-dependent, or non-English).
+
+### What to do if a label is underrepresented after 200 examples
+
+If any label is below 60 examples after an initial pass:
+
+- **`analysis` underrepresented:** Search r/nba for posts containing "per 100 possessions", "TS%", "RAPTOR", "BPM", "win shares" — these almost always signal analytical content. Also check r/nba_analysis (a related subreddit) and pull posts with the "Analysis" flair.
+- **`hot_take` underrepresented:** Pull from "Hot Take Sunday" weekly threads specifically. These are community-curated collections of intentional hot takes.
+- **`hype_reaction` underrepresented:** Pull comments from the top 5 game threads of the past month — these threads are almost entirely hype/reaction by design.
+
+I will not artificially inflate a label by relaxing its definition. If I can't reach 60 genuine examples of a label, that is itself a finding worth noting in the writeup.
+
+### Output file
+
+`data/labeled_dataset.csv` with columns:
+- `id` — Reddit post/comment ID
+- `text` — cleaned post text (truncated to 512 tokens for model compatibility)
+- `label` — one of: `hot_take`, `analysis`, `hype_reaction`
+- `annotator_confidence` — `high`, `medium`, or `low`
+- `ai_prelabeled` — `yes` or `no` (tracks LLM-assisted labels; see AI Tool Plan)
+- `source` — `hot_posts`, `game_thread`, or `discussion_flair`
 
 ---
 
-### Why These Distinctions Matter
+## 5. Evaluation Metrics
 
-r/nba users regularly complain about "low-effort hot takes flooding the front page" and actively upvote posts that show their work with stats. A classifier that identifies `analysis` posts could be used to surface substantive content, while flagging `hot_take` and `hype_reaction` posts could help moderators or recommendation systems de-prioritize low-signal content. The community's culture already makes this distinction informally — this project makes it formal and learnable.
+I will use **macro F1** as the primary metric, supported by **per-class precision and recall** and a **confusion matrix**. Accuracy alone is insufficient for this task for two reasons.
+
+First, if class distribution in the test set is uneven — say, `hype_reaction` accounts for 45% of examples — a model that predicts `hype_reaction` for everything achieves 45% accuracy while being completely useless. Macro F1 treats all three classes equally regardless of their frequency, so it penalizes a model that learns to predict the majority class.
+
+Second, the cost of errors is not symmetric across classes. Misclassifying `analysis` as `hot_take` is worse than misclassifying `hot_take` as `analysis` — in a real community tool, mislabeling a good analytical post as low-quality suppresses it unfairly, damaging the tool's credibility. I'll track **per-class recall for `analysis`** separately and treat it as a secondary success criterion. A model with high overall F1 but low recall on `analysis` is not acceptable for the intended use case.
+
+**Metrics I will report:**
+| Metric | Why |
+|--------|-----|
+| Macro F1 | Primary metric; class-balanced, catches models that ignore minority classes |
+| Per-class precision | Shows how often each predicted label is actually correct |
+| Per-class recall | Shows how often each true label is correctly found — especially critical for `analysis` |
+| Confusion matrix | Shows which pairs of labels the model confuses most; guides error analysis |
+| Accuracy | Reported for completeness, not as a success criterion |
+
+I will **not** use weighted F1 as the primary metric because it gives more weight to whatever class happens to be most frequent, which could hide failure on the class I care most about (`analysis`).
 
 ---
 
-## Milestone 2: Data Collection Plan
+## 6. Definition of Success
 
-*(To be completed in Milestone 2)*
+### Minimum viable threshold (MVP)
 
-- **Target:** 200+ posts/comments from r/nba
-- **Sources:** Reddit API (PRAW) or Pushshift archive
-- **Time range:** Posts from the 2024-25 NBA season (Oct 2024 – Jun 2025)
-- **Balance goal:** Roughly equal distribution across the 3 labels (~67 per label)
-- **Annotation process:** Each post labeled by one annotator; 20% double-annotated to compute inter-annotator agreement (Cohen's kappa target: > 0.7)
-- **Output:** `data/labeled_dataset.csv` with columns: `id`, `text`, `label`, `annotator_confidence`
+A classifier that achieves **macro F1 ≥ 0.72** on the held-out test set is minimally useful. At this level, it's substantially better than a majority-class baseline (~0.33 macro F1 for a balanced 3-class problem) and could plausibly be used for low-stakes content sorting.
+
+### Deployment-ready threshold
+
+A classifier is ready for integration into a real community tool if it meets **all three** of the following:
+
+1. **Macro F1 ≥ 0.80** on the test set
+2. **Recall for `analysis` ≥ 0.78** — the tool should catch at least 78% of genuinely analytical posts, so they aren't suppressed unfairly
+3. **Precision for `hot_take` ≥ 0.75** — when the model flags something as a hot take, it should be right at least 75% of the time, so the tool doesn't alienate users by mislabeling their analysis posts
+
+### Why these numbers
+
+A macro F1 of 0.80 is achievable with a fine-tuned transformer on a 200-example dataset for a 3-class task with clear label boundaries — based on comparable tasks in the NLP literature. Setting it lower (e.g., 0.70) would accept a model that fails on one label. Setting it higher (e.g., 0.90) would be unrealistic at this dataset size without a larger corpus or data augmentation.
+
+The `analysis` recall threshold (0.78) reflects the asymmetric cost: I'd rather the tool flags a borderline hot-take as analysis than suppress a real analytical post. The `hot_take` precision threshold (0.75) reflects the other direction: public mislabeling of analysis as a hot take would erode user trust quickly.
+
+### How I'll determine pass/fail
+
+At evaluation time, I'll load `outputs/evaluation_results.json` and check whether all three thresholds above are met. This is a binary determination — the model either passes or it doesn't. If it fails on one criterion, I'll note which one and explain in the error analysis why that label boundary was hardest for the model.
 
 ---
 
-## Milestone 3: Model Training Plan
+## 7. AI Tool Plan
 
-*(To be completed in Milestone 3 — runs in Colab)*
+### Label stress-testing (do before annotation)
 
-- **Base model:** `distilbert-base-uncased` (or similar small transformer)
-- **Task:** Sequence classification (3-class)
-- **Split:** 70% train / 15% val / 15% test
+Before annotating the full 225-example dataset, I will give Claude the three label definitions and ask it to generate 10–15 posts that sit at the boundary between two labels — specifically:
+- 5 posts on the `hot_take` / `analysis` boundary (claim with implied-but-uncited data)
+- 5 posts on the `hype_reaction` / `hot_take` boundary (reactive post with a durable comparative claim)
+- 5 posts on the `hype_reaction` / `analysis` boundary (emotional framing around genuine evidence)
+
+For each generated post, I will apply my annotation rules. If I can't assign a label confidently within 15 seconds, the definition needs tightening. I will revise the label definitions in this document before starting any annotation.
+
+**What I'm looking for:** Posts I can't classify reveal where my rules are underspecified. The goal is to find those gaps on synthetic examples before they appear in 40 real examples that I've already labeled inconsistently.
+
+### Annotation assistance (during data collection)
+
+I will use Claude to **pre-label a batch of 60 examples** (20 per expected label) before reviewing them myself. This serves two purposes: it speeds up the initial annotation pass, and it lets me measure agreement between my labels and Claude's as a proxy for label clarity.
+
+Process:
+1. Pull 60 examples from Reddit
+2. Give Claude the label definitions and ask it to label each one with a confidence score
+3. Record Claude's label in the `ai_prelabeled` column as `yes`
+4. Review each Claude label independently — if I agree, keep it; if I disagree, override it and note the reason
+5. Use my disagreement rate with Claude as a signal: if I override >25% of Claude's labels, my definitions may still be too ambiguous
+
+All AI-prelabeled examples will be disclosed in the final writeup. The `ai_prelabeled` column in the CSV is the audit trail.
+
+### Failure analysis (after model evaluation)
+
+After generating predictions on the test set, I will:
+1. Extract all misclassified examples (predicted label ≠ true label)
+2. Give Claude the list of misclassified examples and ask: "What patterns do you see in the types of posts the model gets wrong? Are there consistent linguistic or structural features that confuse it?"
+3. Verify every pattern Claude identifies by reading the examples myself — if Claude says "the model confuses short analytical posts with hot takes," I'll check that the misclassified analytical posts are indeed short
+4. Report only verified patterns in the final error analysis section
+
+**What I'm looking for:** Whether errors cluster by label pair (e.g., the model mostly confuses `hot_take` and `analysis` but rarely confuses either with `hype_reaction`), by post length, or by linguistic style (e.g., analytical posts that use emotional language in the framing). Claude may surface non-obvious clusters faster than manual inspection, but every claim needs verification before it goes in the writeup.
+
+---
+
+## 8. Model Training Plan
+
+*(Executed in Colab — this section tracks the plan)*
+
+- **Base model:** `distilbert-base-uncased` (fast, small, fine-tunable on free Colab GPU in <30 min)
+- **Task:** Sequence classification, 3 classes
+- **Data split:** 70% train / 15% validation / 15% test (stratified by label)
+- **Training:** 3–5 epochs, early stopping on validation macro F1
+- **Output files to download:** `evaluation_results.json`, `confusion_matrix.png` → `outputs/`
 - **Colab notebook:** https://colab.research.google.com/drive/1ytW74rP_lnZvfwBhZ4PoH18oew7VbV1u
-
----
-
-## Milestone 4: Evaluation Plan
-
-*(To be completed in Milestone 4)*
-
-- Metrics: Accuracy, per-class F1, macro F1
-- Outputs: `outputs/evaluation_results.json`, `outputs/confusion_matrix.png`
-- Error analysis: 10 misclassified examples with explanation of why the model failed
