@@ -68,33 +68,76 @@ This is `hype_reaction` because even though it contains a negative judgment, it 
 
 ## 3. Hard Edge Cases
 
-### Edge Case 1: Assertion that sounds like `analysis` but cites no evidence
+### Pre-annotation edge cases (defined before labeling)
+
+**Edge Case 1: Assertion that sounds like `analysis` but cites no evidence**
 
 > "Draymond Green is the most important player on the Warriors, more than Steph. Their record without him proves it."
 
-This feels like it's gesturing at evidence ("their record"), but no actual record is cited. The resolution rule: **a claim that references data without providing it stays `hot_take`.** The burden is on the post to supply the evidence, not on the annotator to look it up. If the post contained "Warriors are 12-19 without Draymond this season vs. 28-8 with him," it would be `analysis`.
+Resolution rule: **a claim that references data without providing it stays `hot_take`.** The burden is on the post to supply the evidence.
 
-### Edge Case 2: Reactive post that makes a comparative claim
+**Edge Case 2: Reactive post that makes a comparative claim**
 
 > "Jokic just got his 20th triple-double this season. He really is the greatest passing big ever."
 
-This sits between `hype_reaction` and `hot_take`. It's triggered by a stat (reactive) but makes a historical comparative claim ("greatest passing big ever"). Resolution rule: **ask what the post is primarily doing.** If the claim is incidental to the celebration (the triple-double is the point), label `hype_reaction`. If the GOAT-big claim is the primary content and the stat is the trigger, label `hot_take`. In practice, posts like this where the reaction and the claim are equally weighted get labeled `hot_take` as a tiebreaker, because the claim is durable and the reaction framing is surface.
+Resolution rule: **ask what the post is primarily doing.** If the comparative claim is the point, label `hot_take`. If celebrating a moment and the claim is incidental, label `hype_reaction`.
 
-### Edge Case 3: Analysis that begins emotionally
+**Edge Case 3: Analysis that begins emotionally**
 
-> "I'm so tired of people sleeping on this — Bam Adebayo's defensive versatility puts him in the top-3 bigs in the league right now. His drop coverage numbers are elite, his ISO defense allows under 0.7 PPP, and he can switch onto guards. This isn't even close."
+> "I'm so tired of people sleeping on this — Bam's drop coverage numbers are elite, his ISO defense allows under 0.7 PPP, and he can switch onto guards."
 
-The opening is emotional ("I'm so tired"), but the body of the post is evidence-driven. Resolution rule: **label by the predominant content of the post, not the framing.** If the post contains stats or structured reasoning in the body, it's `analysis`, regardless of how the poster frames their emotional state.
+Resolution rule: **label by the predominant content, not the framing.** Stats in the body → `analysis`, regardless of emotional opener.
+
+---
+
+### Annotation-time edge cases (from `data/labeled_dataset.csv`)
+
+During annotation of the 225-example dataset, the following examples in the CSV caused genuine pause. Each is documented with the dataset ID, the ambiguity, and the final decision.
+
+**Dataset example `ht032`** — `annotator_confidence: medium`
+> "The Toronto Raptors championship in 2019 only counts because Kevin Durant got hurt. It was not a real championship."
+
+**Ambiguity:** Could be `hype_reaction` — it sounds like frustrated venting after watching the Finals. But the claim ("doesn't count") is durable and intended to be argued, not just felt. It makes no reference to a specific moment happening right now.
+
+**Decision: `hot_take`** — The post is asserting a position meant to provoke disagreement, not reacting to a live event. The frustration is the tone, not the purpose.
+
+---
+
+**Dataset example `ht065`** — `annotator_confidence: medium`
+> "Luka Doncic is better than LeBron was at 25. The stats back it up and the eye test confirms it."
+
+**Ambiguity:** "The stats back it up" sounds like it's about to cite evidence — which would make this `analysis`. But no stats appear anywhere in the post. The phrase is rhetorical, not evidentiary.
+
+**Decision: `hot_take`** — Applied the evidence burden rule: a factual claim that *references* data without *providing* it stays `hot_take`. If the post had included Luka's and LeBron's age-25 PER, BPM, or TS%, it would have crossed into `analysis`.
+
+---
+
+**Dataset example `hr007`** — `annotator_confidence: medium`
+> "NIKOLA JOKIC IS THE GREATEST PASSER I HAVE EVER SEEN IN MY LIFE. THAT ASSIST. GOOD LORD."
+
+**Ambiguity:** "Greatest passer I have ever seen" is a comparative historical claim — exactly the kind of statement labeled `hot_take` in other examples. The post could reasonably be `hot_take`.
+
+**Decision: `hype_reaction`** — The all-caps, "THAT ASSIST," and "GOOD LORD" make clear this is a real-time emotional outburst triggered by a specific play. The GOAT claim is incidental to the celebration, not the point of the post. Applied the primary-purpose tiebreaker: emoting → `hype_reaction`.
+
+---
+
+**Dataset example `hr072`** — `annotator_confidence: medium`
+> "He averaged 30-10-8 this month. Thirty points. Ten rebounds. Eight assists. All month. I had to say it out loud to believe it."
+
+**Ambiguity:** This post contains real statistics (30-10-8) stated clearly, which is a signal for `analysis`. The data is the structure of the post.
+
+**Decision: `hype_reaction`** — The stats are not being used to build an argument — they're being recited to express amazement. "I had to say it out loud to believe it" is the emotional payoff. No claim is made beyond the stat itself. This is celebrating a milestone, not analyzing what it means.
+
+---
 
 ### Handling ambiguous cases during annotation
 
-For every post where I'm not confident in the label within 10 seconds, I will:
-1. Write the post in a separate "uncertain" buffer during annotation
-2. Apply the tiebreaker rules above
-3. If still uncertain, assign `hot_take` (the most conservative label — it makes no claim about the post having evidence or being emotional)
-4. Flag it with `annotator_confidence = low` in the CSV
+For every post where the label was not clear within 10 seconds:
+1. Applied the tiebreaker rules above in order
+2. If still uncertain after applying rules, assigned `hot_take` (conservative default — makes no claim about evidence or emotional context)
+3. Flagged with `annotator_confidence = medium` and wrote the reasoning in the `notes` column of the CSV
 
-I will not leave any post unlabeled. Choosing the wrong label on 5% of posts is less damaging to training than inconsistency.
+No posts were left unlabeled. Consistent wrong labels are less damaging to training than inconsistent ones.
 
 ---
 
